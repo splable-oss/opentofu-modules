@@ -1,0 +1,81 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # No credentials: the tests mock the AWS provider.
+  modules:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.9
+          tofu_wrapper: false
+      - name: format, validate and test
+        run: scripts/test.sh
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: tflint
+        run: docker run --rm -v "$PWD:/data:ro" ghcr.io/terraform-linters/tflint:v0.66.0 --recursive --config /data/.tflint.hcl
+      - name: shellcheck
+        run: docker run --rm -v "$PWD:/mnt:ro" koalaman/shellcheck:v0.12.0 scripts/test.sh scripts/release.sh
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
+
+  digest:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: format, vet and test
+        run: test -z "$(gofmt -l tools)" && go vet ./... && go test ./...
+
+  versions:
+    runs-on: ubuntu-24.04
+    steps:
+      # Every tag, to compare each module with its last release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: each change has a version
+        run: scripts/release.sh
+
+  release:
+    if: github.event_name == 'push'
+    needs: [modules, lint, digest, versions]
+    runs-on: ubuntu-24.04
+    # One at a time, so two merges do not both make a tag.
+    concurrency:
+      group: release
+    # The one job that may write: it makes the tags and releases.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: release what has a new version
+        run: scripts/release.sh --publish
+        env:
+          GH_TOKEN: ${{ github.token }}
