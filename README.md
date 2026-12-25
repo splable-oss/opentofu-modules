@@ -43,9 +43,9 @@ modules use them:
 - **A name.** Buckets begin with a prefix chosen for your account, and DNS
   records are under the names you list.
 
-The tag has a limit on queues, caches and image repositories, which the
-module's README explains beside
-[what else the policies do not prevent](modules/splable-policies/README.md#what-they-do-not-prevent).
+The module's README also says
+[what the policies do not prevent](modules/splable-policies/README.md#what-they-do-not-prevent),
+which is worth reading before you attach them.
 
 ## Checking what ran
 

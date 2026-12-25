@@ -57,7 +57,7 @@ run "images_alone_grant_repositories_alone" {
   }
 
   assert {
-    condition     = length(output.policy_arns) == 1 && length(aws_iam_policy.registry_write) == 1 && length(aws_iam_policy.boundary) == 0
+    condition     = keys(output.policy_arns) == ["SplableRegistryWrite"] && output.boundary_arn == null
     error_message = "An account that holds images should grant SplableRegistryWrite and nothing else."
   }
 }
@@ -70,6 +70,15 @@ run "no_prefix_grants_no_buckets" {
   assert {
     condition     = length(aws_iam_policy.bucket_write) == 0 && !strcontains(aws_iam_policy.boundary[0].policy, "s3:")
     error_message = "With no prefix, neither the policies nor the boundary should mention a bucket."
+  }
+}
+
+# Each is named for the policy it is, and the boundary is not among them: on
+# Splable's own role it would grant what it is there to limit.
+run "every_policy_but_the_boundary_is_to_be_attached" {
+  assert {
+    condition     = keys(output.policy_arns) == ["SplableBucketWrite", "SplableCacheWrite", "SplableDnsWrite", "SplableRegistryWrite", "SplableWrite"]
+    error_message = "Every policy should be given to attach, by its name, and SplableBoundary should not."
   }
 }
 

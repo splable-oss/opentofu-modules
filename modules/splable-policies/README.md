@@ -21,22 +21,22 @@ With nothing turned on, the module makes nothing.
 ## Attaching them
 
 The policies do nothing until they are attached to the role Splable assumes in
-your account. To stop Splable changing anything, detach them:
+your account:
 
 ```hcl
 module "splable_policies" {
-  source = "git::https://github.com/splable-oss/opentofu-modules.git//modules/splable-policies?ref=splable-policies/v1.0.0"
+  source = "git::https://github.com/splable-oss/opentofu-modules.git//modules/splable-policies?ref=splable-policies/v2.0.0"
 
   write         = true
-  bucket_prefix = "my-company"
+  bucket_prefix = "my-company-splable"
   dns_names     = ["*.apps.example.com"]
 }
 
 resource "aws_iam_role_policy_attachment" "splable" {
-  count = length(module.splable_policies.policy_arns)
+  for_each = module.splable_policies.policy_arns
 
   role       = "SplableIntegration"
-  policy_arn = module.splable_policies.policy_arns[count.index]
+  policy_arn = each.value
 }
 ```
 
@@ -48,45 +48,60 @@ trust policy decides who may set that tag, by allowing them `sts:TagSession`.
 Allow it to Splable alone. Anybody else you trust to assume the role can then
 read with it and change nothing.
 
+**To stop Splable changing anything, detach them**, and leave `write` on.
+Turning it off removes `SplableBoundary` too, which every role Splable made
+still names, so do that only once no role is left under `/splable/`.
+
 ## How Splable is kept to what it made
 
 - **By path.** Roles and parameters are under `/splable/`, and Splable can
   change none outside it.
 - **By name.** Buckets begin with `bucket_prefix`, and DNS records are under
-  `dns_names`. Splable can change anything there, whoever made it, so keep the
-  prefix and the names for Splable alone.
+  `dns_names`. Splable can change anything there, whoever made it, so choose a
+  prefix and names that nothing else in your account uses.
 - **By tag.** Target groups, listener rules, queues, caches, their security
   groups and image repositories carry `splable-component`. Splable can make
   one only with the tag, and change or delete only one that has it.
 
 ## What they do not prevent
 
-- **Splable could tag a queue, image repository, or ElastiCache cache or user
-  you made, and then change or delete it.** AWS does not let a policy tell
-  tagging a new one from tagging one that exists. The modules here tag only
-  what they make, so the tag guards against mistakes, and not against somebody
-  misusing Splable's access. Target groups, listener rules and security groups
-  can be tagged only as they are made, so yours stay out of reach.
-- **A role Splable makes could trust somebody else.** IAM cannot limit what a
-  trust policy says. The `service-identity` module trusts EKS Pod Identity
-  alone, and whoever assumes such a role is still held to `SplableBoundary`.
-- **`SplableBoundary` is wide for reads.** It allows any parameter and any
-  secret in the account to be read and decrypted, and any RDS database to be
-  connected to, because components use ones Splable did not make. What each
-  component may read is in its own role's policy, which Splable writes.
-- **Splable can see more than it can change.** It can find roles, VPCs,
-  subnets, security groups, load balancers, DNS records and caches anywhere in
-  the account, and read their settings. It can read the settings of any queue,
-  and never its messages. The one value it can read outside `/splable/` is the
-  header a load balancer behind CloudFront may require, in parameters named
-  `/cloudfront-origin/<name>/header`.
+The modules here do none of these things. They are what the policies alone
+would allow, if Splable had a fault or somebody misused its access.
+
+- **Reading what `SplableBoundary` allows, through a role.** The boundary
+  allows any parameter and any secret in the account to be read and decrypted,
+  and any RDS database to be connected to, because components use ones Splable
+  did not make. The policies do not give Splable those reads directly. But it
+  can make a role that has them, and IAM cannot limit who that role trusts, so
+  Splable could make one it can use itself. Treat everything the boundary
+  allows as within Splable's reach.
+- **Reading objects in Splable's buckets**, by changing the bucket's policy.
+- **Taking over a queue, image repository, or ElastiCache cache or user you
+  made.** Splable could add its tag to one, and then change or delete it. AWS
+  does not let a policy tell tagging a new one from tagging one that exists.
+  Target groups, listener rules and security groups can be tagged only as they
+  are made, so yours cannot be taken over.
+- **Changing or deleting a Pod Identity association you made**, in any EKS
+  cluster in the account. The pods using it would lose their AWS access, or be
+  given one of Splable's roles in place of yours.
+- **Adding a listener rule ahead of yours**, on any Application Load Balancer
+  in the account. It could take requests meant for your application, without
+  changing your rule.
+- **Deleting the VPC endpoint of a serverless cache you made**, which carries
+  the same ElastiCache tag as those of Splable's caches.
+
+Splable can also see more than it can change. It can find roles, VPCs, subnets,
+security groups, load balancers, DNS records and caches anywhere in the
+account, and read their settings, and the settings of any queue. It can read
+the header a load balancer behind CloudFront may require, in parameters named
+`/cloudfront-origin/<name>/header`.
 
 ## Inputs
 
 | Name | Default | What it is |
 | --- | --- | --- |
-| `write` | `false` | Whether Splable may change things where your components run |
-| `registry_write` | `false` | Whether it may make and change image repositories |
+| `write` | `false` | Whether to make the policies for an account your components run in |
+| `registry_write` | `false` | Whether to make the policy for the account that holds your images |
 | `bucket_prefix` | Empty | What every bucket Splable makes begins with, up to 20 characters. Empty allows none |
 | `dns_names` | Empty | The names it may make `A` records for, such as `*.apps.example.com`. Empty allows none |
 
@@ -94,7 +109,7 @@ read with it and change nothing.
 
 | Name | What it is |
 | --- | --- |
-| `policy_arns` | The policies to attach to the role Splable assumes |
+| `policy_arns` | The policies to attach to the role Splable assumes, as a map from each one's name to its ARN |
 | `boundary_arn` | `SplableBoundary`'s ARN, or null without `write` |
 
 ## Tests

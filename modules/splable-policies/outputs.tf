@@ -1,12 +1,12 @@
 output "policy_arns" {
-  value = concat(
-    aws_iam_policy.write[*].arn,
-    aws_iam_policy.registry_write[*].arn,
-    aws_iam_policy.bucket_write[*].arn,
-    aws_iam_policy.cache_write[*].arn,
-    aws_iam_policy.dns_write[*].arn,
+  value = merge(
+    { for p in aws_iam_policy.write : "SplableWrite" => p.arn },
+    { for p in aws_iam_policy.cache_write : "SplableCacheWrite" => p.arn },
+    { for p in aws_iam_policy.bucket_write : "SplableBucketWrite" => p.arn },
+    { for p in aws_iam_policy.dns_write : "SplableDnsWrite" => p.arn },
+    { for p in aws_iam_policy.registry_write : "SplableRegistryWrite" => p.arn },
   )
-  description = "The policies to attach to the role Splable assumes: every one made here but the boundary."
+  description = "The policies to attach to the role Splable assumes, by name: every one made here but the boundary."
 }
 
 output "boundary_arn" {

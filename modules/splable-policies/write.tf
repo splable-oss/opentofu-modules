@@ -9,7 +9,11 @@
 #
 # What the cap does not cover: who a created role trusts. IAM has no condition
 # on a trust policy's contents, so a role under the path could be made
-# assumable from elsewhere. The boundary is what limits the damage.
+# assumable from elsewhere, or by Splable itself. The boundary is what limits
+# the damage.
+#
+# Nor are associations scoped to the ones Splable made. README.md says what
+# these policies do not prevent.
 resource "aws_iam_policy" "write" {
   count = local.write
 
