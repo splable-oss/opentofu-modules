@@ -21,8 +21,9 @@ where one is given:
 `SplableRegistryWrite`, the IAM policy that says what Splable may change in
 the account that holds your images, lets it create a repository only with a
 `splable-component` tag, and change or delete only one that carries it.
-Repositories you made yourself are out of its reach. Splable passes the tag in
-`tags`: the module does not add it.
+Repositories you made yourself do not carry it, which keeps them apart, with
+[a limit it has](../splable-policies/README.md#what-they-do-not-prevent).
+Splable passes the tag in `tags`: the module does not add it.
 
 ## Inputs
 

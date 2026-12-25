@@ -22,8 +22,10 @@ Each module's README lists its inputs and outputs, and what Splable may change.
 
 ## What limits Splable in your account
 
-The modules say what Splable makes. IAM policies in your account say what it is
-able to make, whatever a module asks for:
+The modules above say what Splable makes. IAM policies in your account say what
+it is able to make, whatever a module asks for. They are a module too,
+[`splable-policies`](modules/splable-policies), which you apply and Splable
+does not:
 
 - **`SplableWrite`** covers roles, Pod Identity associations, parameters,
   target groups, listener rules and queues. **`SplableBucketWrite`**,
@@ -32,8 +34,8 @@ able to make, whatever a module asks for:
 - **`SplableBoundary`** is the permissions boundary on every role Splable
   makes. It limits what your components' pods can be allowed to do.
 
-The policies tell what Splable made from what you made in three ways, which is
-why the modules use them:
+The policies keep Splable to what it made in three ways, which is why the
+modules use them:
 
 - **A path.** Roles and parameters are under `/splable/`.
 - **A tag.** Load balancer resources, queues, caches and image repositories
@@ -41,13 +43,16 @@ why the modules use them:
 - **A name.** Buckets begin with a prefix chosen for your account, and DNS
   records are under the names you list.
 
-The policies are not in this repository yet.
+The tag has a limit on queues, caches and image repositories, which the
+module's README explains beside
+[what else the policies do not prevent](modules/splable-policies/README.md#what-they-do-not-prevent).
 
 ## Checking what ran
 
-Splable runs each module as a package, built from a release tag here. The
-package can be built again from the tag alone and always has the same digest,
-so you can check that what ran in your account is what you read here.
+Splable runs each module in the table above as a package, built from a release
+tag here. The package can be built again from the tag alone and always has the
+same digest, so you can check that what ran in your account is what you read
+here.
 
 Splable records the digest of each package it ran in the component's
 `infra.json`, under `packages`. To compare one, clone this repository and run,

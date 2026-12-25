@@ -12,8 +12,10 @@ messages from this queue alone. Both are encrypted with SQS's own key.
 
 `SplableWrite`, the IAM policy that says what Splable may change in your
 account, lets it create a queue only with a `splable-component` tag, and change
-or delete only one that carries it. The module adds the tag to both queues. It
-may read the settings of any queue in the account, and never messages.
+or delete only one that carries it. The module adds the tag to both queues.
+Queues you made yourself do not carry it, which keeps them apart, with
+[a limit it has](../splable-policies/README.md#what-they-do-not-prevent).
+Splable may read the settings of any queue in the account, and never messages.
 
 Your component's pods may send, receive and delete messages.
 `SplableBoundary`, the limit on every role Splable makes, allows that only on

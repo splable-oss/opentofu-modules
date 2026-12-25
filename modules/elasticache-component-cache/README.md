@@ -27,7 +27,9 @@ whether or not anything uses it. That is a few dollars a month for each cache.
 `SplableCacheWrite`, the IAM policy that says what Splable may change about
 caches, lets it create a cache, user, user group or security group only with a
 `splable-component` tag, and change or delete only one that carries it. The
-module adds the tag to each. Those you made yourself are out of its reach.
+module adds the tag to each. Those you made yourself do not carry it, which
+keeps them apart, with
+[a limit it has](../splable-policies/README.md#what-they-do-not-prevent).
 
 `SplableBoundary`, the limit on every role Splable makes, lets pods connect
 only to caches that carry the tag, and each component's own role names its own.
